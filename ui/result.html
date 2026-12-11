@@ -1,0 +1,12 @@
+{{define "main"}} 
+
+
+<p>Any -></p>{{.Vl}}
+<p>String -></p> {{if .Resp}} 
+ <p>Val-></p>
+ 
+        {{range .Resp}}
+         {{.}}{{end}}
+{{else}} <p>Brah</p>{{end}}
+
+{{end}}
