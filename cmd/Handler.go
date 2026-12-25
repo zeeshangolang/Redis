@@ -36,12 +36,12 @@ func (app *Application) RedisPost(w http.ResponseWriter, r *http.Request) {
 
 	formVal := r.PostForm.Get("formvall")
 
-	fmt.Print("\n", "this could be resaon->", formVal, "\n")
+	fmt.Print("\n", "form val", formVal, "\n")
 	Command := strings.Fields(formVal)
 	Resp := RespProtocol(Command)
 	//_ = RespParser(Resp)
 	Newvalue := RespParser(Resp)
-	ReturendVal := HandlersFunc(Command, app.RMap, app.TTLMAP)
+	ReturendVal := app.HandlersFunc(Command)
 	newVal := fmt.Sprintf("%v", ReturendVal)
 	w.Header().Set("formval", newVal)
 	Display(w, r, newVal, Newvalue)
@@ -65,8 +65,7 @@ func Display(w http.ResponseWriter, r *http.Request, vl any, resp []string) {
 		fmt.Print("error at parsing", err)
 		return
 	}
-	fmt.Print("\n", "this is REEE:", vl, "\n")
-	//ReturendVal = "this is new"
+	fmt.Print("\n", "vl :", vl, "\n")
 
 	data := Tempval{Vl: vl, Resp: resp}
 	err = ts.ExecuteTemplate(w, "base", data)

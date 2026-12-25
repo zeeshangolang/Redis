@@ -1,12 +1,10 @@
 package main
 
 import (
-	"bufio"
 	"fmt"
-	"net/http"
-	"os"
+	"log"
+	"net"
 
-	"strings"
 	"sync"
 	"time"
 )
@@ -22,40 +20,36 @@ var mu sync.Mutex
 type Application struct {
 	RMap   map[string]any
 	TTLMAP map[string]time.Time
+	Addr   string
 }
 
 func main() {
 
-	scanner := bufio.NewScanner(os.Stdin)
+	// scanner := bufio.NewScanner(os.Stdin)
 	TTLMap := make(map[string]time.Time)
 	Redis := make(map[string]any)
+	addr := ":8000"
 	app := &Application{
 		RMap:   Redis,
 		TTLMAP: TTLMap,
+		Addr:   addr,
 	}
-	go func() {
-		servermux := http.NewServeMux()
-		servermux.HandleFunc("/", Home)
-		servermux.HandleFunc("POST /redis", app.RedisPost)
-		//servermux.HandleFunc("GET /redis", Display)
 
-		fmt.Print("server listening on 8000\n")
-		err := http.ListenAndServe(":8000", servermux)
+	app.RMap["name"] = "zeeshan"
+	server, err := net.Listen("tcp", app.Addr)
+	if err != nil {
+		log.Fatal("err ", err)
+		return
+	}
+	fmt.Print("server started")
+	go Connect()
+	for {
+		c, err := server.Accept()
 		if err != nil {
-			fmt.Print("err here ->", err)
-			return
+			log.Fatal("err ", err)
 		}
-	}()
-	fmt.Print(app.RMap)
-	for scanner.Scan() {
-		fmt.Print("\n  ")
-		TEXT := scanner.Text()
-		Mtext := strings.Fields(TEXT)
 
-		AllFunc(Mtext, Redis, TTLMap)
-	}
-	if err := scanner.Err(); err != nil {
-		fmt.Print(err)
+		go app.ListenToRequests(c)
 	}
 
 }

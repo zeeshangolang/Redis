@@ -1,7 +1,10 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
+	"log"
+	"net"
 	"strconv"
 	"time"
 )
@@ -97,7 +100,7 @@ func GetFunc(key string, PMap map[string]any) any {
 
 //-------------------------------------------
 
-func HandlersFunc(InputValues []string, MAp map[string]any, TTLMAP map[string]time.Time) any {
+func (app *Application) HandlersFunc(InputValues []string) any {
 
 	var ReturnVal any
 
@@ -106,12 +109,13 @@ func HandlersFunc(InputValues []string, MAp map[string]any, TTLMAP map[string]ti
 	switch {
 
 	case length == 2 && InputValues[0] == "Get":
-		ReturnVal = GetFunc(InputValues[1], MAp)
-		fmt.Print(ReturnVal, "\n")
+		fmt.Print("this ran incase")
+		ReturnVal = GetFunc(InputValues[1], app.RMap)
+		fmt.Print("this ->", ReturnVal, "\n")
 		return ReturnVal
 
 	case length == 3 && InputValues[0] == "Set":
-		MAp[InputValues[1]] = InputValues[2]
+		app.RMap[InputValues[1]] = InputValues[2]
 		ReturnVal = "Ok\n"
 		fmt.Print(ReturnVal, "\n")
 		return ReturnVal
@@ -126,7 +130,7 @@ func HandlersFunc(InputValues []string, MAp map[string]any, TTLMAP map[string]ti
 
 	case length > 1 && InputValues[0] == "Del":
 
-		DeleteKeys(MAp, InputValues[1:])
+		DeleteKeys(app.RMap, InputValues[1:])
 		return "Deleted"
 	case length == 3 && InputValues[0] == "Expire":
 		ExpireInt, err := strconv.Atoi(InputValues[2])
@@ -136,11 +140,11 @@ func HandlersFunc(InputValues []string, MAp map[string]any, TTLMAP map[string]ti
 
 		}
 
-		val := AddEXpiry(InputValues[1], ExpireInt, MAp, TTLMAP)
+		val := AddEXpiry(InputValues[1], ExpireInt, app.RMap, app.TTLMAP)
 		return val
 
 	case length == 2 && InputValues[0] == "TTL":
-		value := GetTTL(InputValues[1], TTLMAP)
+		value := GetTTL(InputValues[1], app.TTLMAP)
 		diff := value.Sub(time.Now())
 		seec := diff.Seconds()
 		whole := int(seec)
@@ -200,6 +204,9 @@ func RespParser(s string) []string {
 	//`*2\r\n$3\r\nGet\r\n$4\r\nn\r\name\r\n`
 	s = s[2:]
 	for len(s) >= 5 {
+		if len(ValMap) == cint {
+			break
+		}
 		num, rs := GetCountParser(s)
 		val, sss := ReadUpto(num, rs)
 		s = sss
@@ -229,7 +236,7 @@ func GetCountParser(s string) (int, string) {
 				return 0, ""
 			}
 			z = parseInt
-			fmt.Print(customs)
+			//fmt.Print(customs)
 			return z, customs
 
 		}
@@ -245,18 +252,55 @@ func ReadUpto(n int, s string) (string, string) {
 
 	for i := 0; i < len(s); i++ {
 		if string(s[i]) == `\` && string(s[i+1]) == "n" {
-			fmt.Printf("\n s line1: %s\n", s)
+
 			s = s[i+2:]
-			fmt.Printf("\n s line2: %s----> %d\n", s, n)
 
 			StringToReturn = s[:n]
 			s = s[n:]
-			fmt.Printf("\n s line3: %s\n", s)
 
-			fmt.Printf("\n stringtoreturn: %s||  s: %s\n ", StringToReturn, s)
 			return StringToReturn, s
 		}
 	}
 	s = s[n:]
 	return StringToReturn, s
+}
+
+//ListenToRequest listens to upcoming reqs over tcp
+//and read that data in tcp req until the newline \n
+
+func (app *Application) ListenToRequests(c net.Conn) {
+
+	defer c.Close()
+	//buff := make([]byte, 4)
+	fmt.Print("c here -> ", &c, "\n")
+	//and read that data in tcp req until the newline \n
+	data, err := bufio.NewReader(c).ReadString('\n')
+	if err != nil {
+		log.Fatal("err ", err)
+		return
+	}
+	//pass the data string to the resp parser
+	arr := RespParser(data)
+	fmt.Print("data ->", len(arr))
+	//array of string is given to handlersfunc such as (Get name)
+	//the the fun will run the logic for given parameters
+	val := app.HandlersFunc(arr)
+	//the value returned by handlersunc is any so converting it to a string
+	ne := fmt.Sprintf("%s", val)
+	//then pasting that string to c(net.Conn)
+	fmt.Fprintf(c, "%s"+"\n", ne)
+
+	fmt.Print("\n -> data here s", arr, "\n")
+}
+
+func Connect() {
+	time.Sleep(7 * time.Second)
+	conn, err := net.Dial("tcp", ":8000")
+	if err != nil {
+		log.Fatal("err ", err)
+		return
+	}
+	fmt.Fprintf(conn, `*2\r\n$3\r\nGet\r\n$4\r\nname\r\n`+"\n")
+	status, err := bufio.NewReader(conn).ReadString('\n')
+	fmt.Print("\ns->", status, "\n")
 }
