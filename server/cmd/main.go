@@ -43,6 +43,7 @@ func main() {
 	}
 	fmt.Print("server started")
 	go Connect()
+	go gConnect()
 	for {
 		c, err := server.Accept()
 		if err != nil {

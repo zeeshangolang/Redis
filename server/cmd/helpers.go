@@ -17,12 +17,12 @@ func AllFunc(InputValues []string, MAp map[string]any, TTLMAP map[string]time.Ti
 
 	switch {
 
-	case length == 2 && InputValues[0] == "Get":
+	case length == 2 && InputValues[0] == "GET":
 		ReturnVal = GetFunc(InputValues[1], MAp)
 		fmt.Print(ReturnVal, "\n")
 		return ReturnVal
 
-	case length == 3 && InputValues[0] == "Set":
+	case length == 3 && InputValues[0] == "SET":
 		MAp[InputValues[1]] = InputValues[2]
 		ReturnVal = "Ok\n"
 		fmt.Print(ReturnVal, "\n")
@@ -108,13 +108,13 @@ func (app *Application) HandlersFunc(InputValues []string) any {
 
 	switch {
 
-	case length == 2 && InputValues[0] == "Get":
+	case length == 2 && InputValues[0] == "GET":
 		fmt.Print("this ran incase")
 		ReturnVal = GetFunc(InputValues[1], app.RMap)
 		fmt.Print("this ->", ReturnVal, "\n")
 		return ReturnVal
 
-	case length == 3 && InputValues[0] == "Set":
+	case length == 3 && InputValues[0] == "SET":
 		app.RMap[InputValues[1]] = InputValues[2]
 		ReturnVal = "Ok\n"
 		fmt.Print(ReturnVal, "\n")
@@ -135,7 +135,7 @@ func (app *Application) HandlersFunc(InputValues []string) any {
 	case length == 3 && InputValues[0] == "Expire":
 		ExpireInt, err := strconv.Atoi(InputValues[2])
 		if err != nil {
-			fmt.Print("please use correct values for expiry")
+			fmt.Print("please use correct values for expiry -> ", ExpireInt, "<-")
 			return "InValid Values"
 
 		}
@@ -280,6 +280,7 @@ func (app *Application) ListenToRequests(c net.Conn) {
 		return
 	}
 	//pass the data string to the resp parser
+	fmt.Print("\n", "dataaaaaaa-> ", data, "\n")
 	arr := RespParser(data)
 	fmt.Print("data ->", len(arr))
 	//array of string is given to handlersfunc such as (Get name)
@@ -300,7 +301,18 @@ func Connect() {
 		log.Fatal("err ", err)
 		return
 	}
-	fmt.Fprintf(conn, `*2\r\n$3\r\nGet\r\n$4\r\nname\r\n`+"\n")
+	fmt.Fprintf(conn, `*3\r\n$3\r\nSET\r\n$4\r\nname\r\n$7\r\nZeeshan\r\n`+"\n")
+	status, err := bufio.NewReader(conn).ReadString('\n')
+	fmt.Print("\ns->", status, "\n")
+}
+func gConnect() {
+	time.Sleep(10 * time.Second)
+	conn, err := net.Dial("tcp", ":8000")
+	if err != nil {
+		log.Fatal("err ", err)
+		return
+	}
+	fmt.Fprintf(conn, `*2\r\n$3\r\nGET\r\n$4\r\nname\r\n`+"\n")
 	status, err := bufio.NewReader(conn).ReadString('\n')
 	fmt.Print("\ns->", status, "\n")
 }
