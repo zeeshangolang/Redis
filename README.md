@@ -26,10 +26,11 @@ git clone https://github.com/zeeshangolang/Redis.git
 cd Redis
 
 # server, listens on :8000
-go run ./cmd
+go run ./server/cmd
 
 # client, in another terminal
-go run ./cmd/client
+cd client
+go run .
 ```
 
 ## Request format
